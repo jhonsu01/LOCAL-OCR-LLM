@@ -244,7 +244,12 @@ def write_checksums(paths: list[Path], version: str) -> Path:
     for p in sorted(paths, key=lambda x: x.name):
         h = hashlib.sha256(p.read_bytes()).hexdigest()
         lines.append(f"{h}  {p.name}")
-    dest.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+    # newline="\n" es obligatorio: en Windows, write_text traduce a CRLF y
+    # entonces `sha256sum -c` en Linux/macOS interpreta el \r como parte del
+    # nombre del archivo y falla con "No such file or directory".
+    with dest.open("w", encoding="utf-8", newline="\n") as fh:
+        fh.write("\n".join(lines) + "\n")
     return dest
 
 

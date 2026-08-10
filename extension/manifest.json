@@ -1,10 +1,17 @@
 {
   "manifest_version": 3,
   "name": "Local OCR LLM",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Convierte imagenes y PDFs a Markdown con IA local (LM Studio). Genera integridad SHA-256 + marca de tiempo verificable.",
-  "permissions": ["storage", "downloads", "sidePanel"],
-  "host_permissions": ["http://*/*", "https://*/*"],
+  "permissions": [
+    "storage",
+    "downloads",
+    "sidePanel"
+  ],
+  "host_permissions": [
+    "http://*/*",
+    "https://*/*"
+  ],
   "action": {
     "default_title": "Local OCR LLM (abre el panel lateral)",
     "default_icon": {
@@ -29,8 +36,13 @@
   },
   "web_accessible_resources": [
     {
-      "resources": ["vendor/pdf.min.mjs", "vendor/pdf.worker.min.mjs"],
-      "matches": ["<all_urls>"]
+      "resources": [
+        "vendor/pdf.min.mjs",
+        "vendor/pdf.worker.min.mjs"
+      ],
+      "matches": [
+        "<all_urls>"
+      ]
     }
   ],
   "content_security_policy": {
