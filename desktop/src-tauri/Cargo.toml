@@ -1,6 +1,6 @@
 [package]
 name = "local-ocr-llm"
-version = "1.1.0"
+version = "1.1.1"
 description = "OCR local de imagenes y PDFs a Markdown con verificacion SHA-256"
 authors = ["jhonsu01"]
 license = "MIT"

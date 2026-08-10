@@ -21,6 +21,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -89,6 +90,14 @@ def build_extension(version: str) -> Path:
                 continue
             zf.write(path, rel.as_posix())
 
+    # El manifiesto empaquetado debe declarar la version que se publica.
+    with zipfile.ZipFile(dest) as zf:
+        declarada = json.loads(zf.read("manifest.json").decode("utf-8"))["version"]
+    if declarada != version:
+        raise SystemExit(
+            f"El manifest.json empaquetado declara {declarada} y se esperaba {version}."
+        )
+    log(f"    version del manifiesto verificada: {declarada}")
     log(f"    -> {dest.name}  ({dest.stat().st_size / 1024:.0f} KB)")
     return dest
 
@@ -106,17 +115,73 @@ def build_desktop(version: str) -> Path:
         log("    instalando dependencias npm...")
         run(["npm", "install"], desktop, "desktop-npm-install.log")
 
+    msi_dir = desktop / "src-tauri" / "target" / "release" / "bundle" / "msi"
+
+    # Tauri conserva los MSI de builds anteriores en esta carpeta y sus nombres
+    # llevan la version. Se vacia antes de compilar para que solo pueda quedar
+    # el recien generado: de lo contrario es facil empaquetar por error el de
+    # una version antigua.
+    if msi_dir.exists():
+        viejos = list(msi_dir.glob("*.msi"))
+        for p in viejos:
+            p.unlink()
+        if viejos:
+            log(f"    limpiados {len(viejos)} MSI de builds anteriores")
+
     run("npm run tauri:build", desktop, "desktop-tauri-build.log")
 
-    msi_dir = desktop / "src-tauri" / "target" / "release" / "bundle" / "msi"
-    candidates = sorted(msi_dir.glob("*en-US.msi")) or sorted(msi_dir.glob("*.msi"))
+    # Se exige el MSI de ESTA version concreta, nunca "el primero que aparezca".
+    esperado = f"_{version}_x64_en-US.msi"
+    candidates = [p for p in msi_dir.glob("*.msi") if p.name.endswith(esperado)]
     if not candidates:
-        raise SystemExit(f"No se genero ningun MSI en {msi_dir}")
+        disponibles = sorted(p.name for p in msi_dir.glob("*.msi"))
+        raise SystemExit(
+            f"No se genero el MSI de la version {version} en {msi_dir}.\n"
+            f"  Encontrados: {disponibles or 'ninguno'}"
+        )
+    if len(candidates) > 1:
+        raise SystemExit(f"Hay mas de un MSI para {version}: {[p.name for p in candidates]}")
 
+    origen = candidates[0]
     dest = OUT / f"LocalOcrLlm-{version}-x64.msi"
-    shutil.copy2(candidates[0], dest)
+    shutil.copy2(origen, dest)
+
+    verify_msi_version(dest, version)
     log(f"    -> {dest.name}  ({dest.stat().st_size / 1024 / 1024:.1f} MB)")
     return dest
+
+
+def verify_msi_version(msi: Path, version: str) -> None:
+    """
+    Comprueba que el MSI declara la version esperada.
+
+    Es la salvaguarda que faltaba: publicar un instalador de una version
+    anterior con el nombre de la nueva es un fallo silencioso que solo se
+    detecta al instalarlo.
+    """
+    ps = (
+        "$i=New-Object -ComObject WindowsInstaller.Installer;"
+        f"$d=$i.GetType().InvokeMember('OpenDatabase','InvokeMethod',$null,$i,@('{msi}',0));"
+        "$v=$d.GetType().InvokeMember('OpenView','InvokeMethod',$null,$d,"
+        "@(\"SELECT Value FROM Property WHERE Property='ProductVersion'\"));"
+        "$v.GetType().InvokeMember('Execute','InvokeMethod',$null,$v,$null);"
+        "$r=$v.GetType().InvokeMember('Fetch','InvokeMethod',$null,$v,$null);"
+        "$r.GetType().InvokeMember('StringData','GetProperty',$null,$r,1)"
+    )
+    proc = subprocess.run(
+        ["powershell", "-NoProfile", "-NonInteractive", "-Command", ps],
+        capture_output=True, text=True, errors="replace",
+    )
+    declarada = (proc.stdout or "").strip()
+    if proc.returncode != 0 or not declarada:
+        log("    [aviso] no se pudo leer ProductVersion del MSI; se omite la comprobacion")
+        return
+    if declarada != version:
+        raise SystemExit(
+            f"El MSI declara la version {declarada} pero se esperaba {version}. "
+            "Se aborta para no publicar un instalador equivocado."
+        )
+    log(f"    ProductVersion del MSI verificada: {declarada}")
 
 
 # --------------------------------------------------------------------------- #
@@ -169,11 +234,37 @@ def build_android(version: str) -> Path:
         raise SystemExit(f"No se genero el APK en {apk}")
 
     verify_apk_signature(apk)
+    verify_apk_version(apk, version)
 
     dest = OUT / f"local-ocr-llm-{version}.apk"
     shutil.copy2(apk, dest)
     log(f"    -> {dest.name}  ({dest.stat().st_size / 1024 / 1024:.1f} MB)")
     return dest
+
+
+def verify_apk_version(apk: Path, version: str) -> None:
+    """Comprueba el versionName declarado dentro del APK compilado."""
+    sdk = detect_android_home()
+    tools = sorted((Path(sdk) / "build-tools").glob("*/aapt2.exe"), reverse=True) if sdk else []
+    if not tools:
+        log("    [aviso] aapt2 no encontrado: se omite la comprobacion de versionName")
+        return
+    proc = subprocess.run(
+        [str(tools[0]), "dump", "badging", str(apk)],
+        capture_output=True, text=True, errors="replace",
+    )
+    if proc.returncode != 0:
+        log("    [aviso] aapt2 fallo: se omite la comprobacion de versionName")
+        return
+    m = re.search(r"versionName='([^']+)'", proc.stdout)
+    if not m:
+        log("    [aviso] no se pudo leer versionName")
+        return
+    if m.group(1) != version:
+        raise SystemExit(
+            f"El APK declara versionName {m.group(1)} y se esperaba {version}."
+        )
+    log(f"    versionName del APK verificado: {m.group(1)}")
 
 
 def detect_java_home() -> str | None:
