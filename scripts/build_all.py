@@ -160,7 +160,9 @@ def build_android(version: str) -> Path:
         env["ANDROID_HOME"] = android_home
         env["ANDROID_SDK_ROOT"] = android_home
 
-    run("gradlew.bat assembleRelease --no-daemon", android, "android-gradle.log", env=env)
+    # Ruta absoluta: con shell=True el wrapper no se resuelve desde el cwd.
+    gradlew = android / ("gradlew.bat" if os.name == "nt" else "gradlew")
+    run([str(gradlew), "assembleRelease", "--no-daemon"], android, "android-gradle.log", env=env)
 
     apk = android / "app" / "build" / "outputs" / "apk" / "release" / "app-release.apk"
     if not apk.exists():
@@ -208,13 +210,25 @@ def verify_apk_signature(apk: Path) -> None:
         log("    [aviso] apksigner no encontrado: se omite la verificacion de firma")
         return
     proc = subprocess.run(
-        [str(tools[0]), "verify", "--print-certs", str(apk)],
+        [str(tools[0]), "verify", "-v", "--print-certs", str(apk)],
         capture_output=True, text=True, errors="replace",
     )
     if proc.returncode != 0:
         raise SystemExit(f"El APK NO esta firmado correctamente:\n{proc.stdout}\n{proc.stderr}")
-    schemes = [ln for ln in proc.stdout.splitlines() if ln.startswith("Verified using")]
-    log("    firma verificada: " + ", ".join(s.replace("Verified using ", "") for s in schemes if "true" in s))
+
+    schemes = [
+        ln.replace("Verified using ", "").split(" scheme")[0]
+        for ln in proc.stdout.splitlines()
+        if ln.startswith("Verified using") and ln.strip().endswith("true")
+    ]
+    signer = next(
+        (ln.split(":", 1)[1].strip() for ln in proc.stdout.splitlines()
+         if "certificate DN:" in ln),
+        "desconocido",
+    )
+    if not schemes:
+        raise SystemExit("El APK no declara ningun esquema de firma valido.")
+    log(f"    firma verificada ({', '.join(schemes)}) por {signer}")
 
 
 # --------------------------------------------------------------------------- #
