@@ -1,0 +1,79 @@
+# ============================================================
+#  SECRETOS - nunca deben llegar al repositorio publico
+# ============================================================
+.keystore/
+*.jks
+*.keystore
+keystore.properties
+*.pepk
+.env
+.env.*
+!.env.example
+credentials.json
+token.json
+
+# ============================================================
+#  Dependencias
+# ============================================================
+node_modules/
+.gradle/
+.pnpm-store/
+
+# ============================================================
+#  Artefactos de compilacion
+# ============================================================
+dist/
+build/
+target/
+out/
+*.apk
+*.aab
+*.msi
+*.exe
+*.dmg
+*.deb
+*.AppImage
+
+# Archivos generados por sync_shared.mjs (derivados de shared/)
+extension/shared/
+extension/vendor/
+extension/panel.html
+desktop/src/shared/
+desktop/public/vendor/
+desktop/index.html
+mobile/src/shared/
+mobile/public/vendor/
+mobile/index.html
+
+# Proyecto Android generado por Capacitor (se regenera con `cap add android`)
+mobile/android/app/src/main/assets/public/
+mobile/android/app/src/main/assets/capacitor.config.json
+mobile/android/local.properties
+mobile/android/.idea/
+mobile/android/captures/
+
+# ============================================================
+#  Temporales
+# ============================================================
+.tmp/
+tmp/
+*.log
+release-artifacts/
+
+# ============================================================
+#  Entorno de desarrollo
+# ============================================================
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ============================================================
+#  Artefactos internos del agente (no forman parte del producto)
+# ============================================================
+.codegraph/
+memory/
+directives/

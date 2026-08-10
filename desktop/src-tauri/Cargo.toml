@@ -1,0 +1,29 @@
+[package]
+name = "local-ocr-llm"
+version = "1.0.0"
+description = "OCR local de imagenes y PDFs a Markdown con verificacion SHA-256"
+authors = ["jhonsu01"]
+license = "MIT"
+repository = "https://github.com/jhonsu01/LOCAL-OCR-LLM"
+edition = "2021"
+rust-version = "1.77"
+
+[lib]
+name = "local_ocr_llm_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2"
+tauri-plugin-fs = "2"
+tauri-plugin-store = "2"
+
+[profile.release]
+panic = "abort"
+codegen-units = 1
+lto = true
+opt-level = "s"
+strip = true

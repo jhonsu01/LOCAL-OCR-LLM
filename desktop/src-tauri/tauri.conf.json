@@ -1,0 +1,49 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Local OCR LLM",
+  "version": "1.0.0",
+  "identifier": "com.jhonsu01.localocrllm",
+  "build": {
+    "frontendDist": "../dist",
+    "devUrl": "http://localhost:5173",
+    "beforeDevCommand": "npm run dev",
+    "beforeBuildCommand": "npm run build"
+  },
+  "app": {
+    "windows": [
+      {
+        "title": "Local OCR LLM",
+        "width": 900,
+        "height": 860,
+        "minWidth": 380,
+        "minHeight": 560,
+        "resizable": true,
+        "center": true,
+        "theme": "Dark"
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self' http://* https://* ipc: http://ipc.localhost"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["msi"],
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.ico"
+    ],
+    "publisher": "jhonsu01",
+    "copyright": "Copyright (c) 2026 jhonsu01",
+    "category": "Productivity",
+    "shortDescription": "OCR local de imagenes y PDFs a Markdown",
+    "longDescription": "Convierte imagenes y PDFs a Markdown usando un modelo de IA local servido por LM Studio. Genera un archivo de integridad con SHA-256 del original, SHA-256 del Markdown y marca de tiempo, verificable con herramientas externas.",
+    "windows": {
+      "wix": {
+        "language": ["es-ES", "en-US"]
+      }
+    }
+  }
+}

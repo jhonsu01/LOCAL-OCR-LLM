@@ -1,0 +1,77 @@
+# =============================================================================
+#  Local OCR LLM - gestion de releases
+# =============================================================================
+#
+#  IMPORTANTE: este workflow NO compila nada.
+#
+#  La cuota de GitHub Actions de este repositorio esta agotada, asi que los
+#  tres artefactos (MSI, APK y ZIP de la extension) se compilan SIEMPRE en la
+#  maquina del desarrollador con:
+#
+#      python scripts/build_all.py
+#      python scripts/release.py --bump patch
+#
+#  Ese script publica la release, verifica que los assets se subieron y borra
+#  las anteriores. Aqui solo queda la parte de mantenimiento, disponible de
+#  forma MANUAL para cuando haya minutos de Actions disponibles.
+#
+#  Deliberadamente NO hay disparadores automaticos (`push`, `schedule`): un
+#  workflow que se dispare solo consumiria la cuota que no tenemos.
+# =============================================================================
+
+name: Mantenimiento de releases
+
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: "Operacion a realizar"
+        required: true
+        default: "listar"
+        type: choice
+        options:
+          - listar
+          - limpiar-antiguas
+      confirmar:
+        description: "Escribe BORRAR para confirmar 'limpiar-antiguas'"
+        required: false
+        default: ""
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  gestionar:
+    name: Gestionar releases
+    runs-on: ubuntu-latest
+    steps:
+      - name: Listar releases
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "### Releases actuales" >> "$GITHUB_STEP_SUMMARY"
+          gh release list --repo "$GITHUB_REPOSITORY" --limit 50 \
+            | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Conservar solo la ultima release
+        if: inputs.action == 'limpiar-antiguas'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [ "${{ inputs.confirmar }}" != "BORRAR" ]; then
+            echo "::error::Operacion destructiva no confirmada. Escribe BORRAR en el campo de confirmacion."
+            exit 1
+          fi
+
+          latest="$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName -q .tagName)"
+          echo "Se conserva: $latest"
+
+          gh release list --repo "$GITHUB_REPOSITORY" --limit 100 --json tagName -q '.[].tagName' \
+            | grep -v "^${latest}$" \
+            | while read -r tag; do
+                echo "Borrando $tag"
+                gh release delete "$tag" --repo "$GITHUB_REPOSITORY" --yes --cleanup-tag
+              done
+
+          echo "Limpieza terminada. Solo queda $latest." >> "$GITHUB_STEP_SUMMARY"

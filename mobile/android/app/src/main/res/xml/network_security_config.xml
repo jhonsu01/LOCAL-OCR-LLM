@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  LM Studio expone su API por HTTP plano en la red local, y Android 9 (API 28)
+  bloquea el trafico en claro por defecto.
+
+  IMPORTANTE: la configuracion de seguridad de red de Android NO admite rangos
+  CIDR; <domain> solo acepta nombres de host o IPs exactas. Como el usuario
+  puede tener LM Studio en cualquier IP privada (192.168.x.x, 10.x.x.x,
+  172.16-31.x.x), no es posible enumerarlas por adelantado.
+
+  Por eso se permite el trafico en claro de forma general. Es una decision
+  consciente: la app solo se conecta al endpoint que el propio usuario
+  configura, no hay telemetria ni llamadas a terceros, y todo el procesamiento
+  ocurre en su maquina.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

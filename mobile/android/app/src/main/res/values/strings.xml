@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Local OCR LLM</string>
+    <string name="title_activity_main">Local OCR LLM</string>
+    <string name="package_name">com.jhonsu01.localocrllm</string>
+    <string name="custom_url_scheme">com.jhonsu01.localocrllm</string>
+</resources>
