@@ -11,7 +11,7 @@ import { load as loadStore } from "@tauri-apps/plugin-store";
 import { save as saveDialog } from "@tauri-apps/plugin-dialog";
 import { writeTextFile, mkdir, exists } from "@tauri-apps/plugin-fs";
 import { fetch as tauriFetch } from "@tauri-apps/plugin-http";
-import { openUrl } from "@tauri-apps/plugin-opener";
+import { invoke } from "@tauri-apps/api/core";
 import { getVersion } from "@tauri-apps/api/app";
 import { downloadDir, join, dirname } from "@tauri-apps/api/path";
 
@@ -124,9 +124,15 @@ export async function saveFiles(files) {
   return { saved, location: folder };
 }
 
-/** Abre una URL en el navegador predeterminado del sistema. */
+/**
+ * Abre una URL en el navegador predeterminado del sistema.
+ *
+ * Usa un comando propio de Rust (`open_external`) en lugar de
+ * `tauri-plugin-opener`, que en Windows resolvia la promesa sin abrir nada
+ * ni lanzar error: el boton parecia no responder.
+ */
 export async function openExternal(url) {
-  await openUrl(url);
+  await invoke("open_external", { url });
 }
 
 export const usesNativeFilePicker = false;

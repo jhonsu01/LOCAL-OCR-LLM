@@ -13,6 +13,7 @@ import { processFile } from "../core/processor.js";
 const $ = (id) => document.getElementById(id);
 
 const KOFI_URL = "https://ko-fi.com/V7V81LV7GX";
+const REPO_URL = "https://github.com/jhonsu01/LOCAL-OCR-LLM";
 
 export async function initApp(adapter) {
   const state = {
@@ -164,19 +165,25 @@ function bindEvents(state) {
   $("btn-reset-cfg").addEventListener("click", () => resetSettings(state));
   $("btn-toggle-key").addEventListener("click", toggleKeyVisibility);
 
-  $("btn-kofi").addEventListener("click", () => openSupportPage(state));
+  $("btn-kofi").addEventListener("click", () => openExternalLink(state, KOFI_URL));
+  $("btn-repo").addEventListener("click", () => openExternalLink(state, REPO_URL));
 }
 
-/** Abre la pagina de apoyo en el navegador del sistema, nunca dentro de la app. */
-async function openSupportPage(state) {
+/**
+ * Abre un enlace en el navegador del sistema, nunca dentro de la aplicacion.
+ * Si el adaptador falla se informa al usuario con la URL, para que no quede
+ * la sensacion de que el boton no hace nada.
+ */
+async function openExternalLink(state, url) {
   try {
     if (typeof state.adapter.openExternal === "function") {
-      await state.adapter.openExternal(KOFI_URL);
-    } else {
-      window.open(KOFI_URL, "_blank", "noopener,noreferrer");
+      await state.adapter.openExternal(url);
+      return;
     }
+    window.open(url, "_blank", "noopener,noreferrer");
   } catch (err) {
-    console.warn("No se pudo abrir el enlace de apoyo:", err);
+    console.warn("No se pudo abrir el enlace:", err);
+    showError(`No se pudo abrir el navegador. Copia esta direccion: ${url}`);
   }
 }
 

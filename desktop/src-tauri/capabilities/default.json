@@ -20,7 +20,6 @@
         { "path": "$HOME/**" }
       ]
     },
-    "opener:allow-open-url",
     {
       "identifier": "http:default",
       "allow": [

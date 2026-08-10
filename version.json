@@ -1,6 +1,6 @@
 {
-  "version": "1.1.1",
-  "versionCode": 5,
+  "version": "1.1.2",
+  "versionCode": 6,
   "name": "Local OCR LLM",
   "identifier": "com.jhonsu01.localocrllm",
   "description": "OCR local de imagenes y PDFs a Markdown con verificacion criptografica SHA-256"

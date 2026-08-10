@@ -360,7 +360,22 @@ input[type="number"]::-webkit-inner-spin-button {
   flex-wrap: wrap;
 }
 
-.appfoot-text { font-size: 11.5px; color: var(--text-dim); }
+.appfoot-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: transparent;
+  border: none;
+  padding: 6px 2px;
+  font-family: inherit;
+  font-size: 11.5px;
+  color: var(--text-dim);
+  cursor: pointer;
+  transition: color .15s;
+}
+
+.appfoot-link:hover { color: var(--primary); text-decoration: underline; }
+.appfoot-link svg { flex-shrink: 0; }
 
 .kofi {
   display: inline-flex;

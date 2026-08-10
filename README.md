@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="assets/banner.png" alt="Local OCR LLM" width="100%">
+</p>
+
 # Local OCR LLM
 
 Convierte **imágenes y PDFs a Markdown** usando un modelo de IA **local**
