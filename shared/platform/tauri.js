@@ -7,10 +7,11 @@
  *   @tauri-apps/plugin-fs     -> escritura de archivos
  */
 
-import { fetchHttpAdapter } from "../core/lm-client.js";
 import { load as loadStore } from "@tauri-apps/plugin-store";
 import { save as saveDialog } from "@tauri-apps/plugin-dialog";
 import { writeTextFile, mkdir, exists } from "@tauri-apps/plugin-fs";
+import { fetch as tauriFetch } from "@tauri-apps/plugin-http";
+import { openUrl } from "@tauri-apps/plugin-opener";
 import { getVersion } from "@tauri-apps/api/app";
 import { downloadDir, join, dirname } from "@tauri-apps/api/path";
 
@@ -39,9 +40,35 @@ export const storage = {
   }
 };
 
-// Tauri corre sobre WebView2 con acceso de red sin restricciones de CORS
-// para el origen de la app, por lo que `fetch` es suficiente.
-export const http = fetchHttpAdapter;
+/**
+ * Adaptador HTTP nativo.
+ *
+ * No se usa el `fetch` del WebView: WebView2 aplica la politica CORS del
+ * navegador y LM Studio no devuelve `Access-Control-Allow-Origin` para el
+ * origen `tauri.localhost`, asi que la peticion se bloquea con un
+ * "Failed to fetch" indistinguible de un fallo de red.
+ *
+ * El `fetch` del plugin http se ejecuta en Rust, fuera del motor CORS,
+ * exactamente igual que CapacitorHttp en Android.
+ */
+export const http = {
+  async request({ url, method, headers, body, timeoutMs = 180000 }) {
+    const res = await tauriFetch(url, {
+      method,
+      headers,
+      body: body === undefined ? undefined : JSON.stringify(body),
+      connectTimeout: Math.min(timeoutMs, 30000)
+    });
+    const text = await res.text();
+    let data = null;
+    try {
+      data = text ? JSON.parse(text) : null;
+    } catch {
+      /* respuesta no-JSON: queda en `text` */
+    }
+    return { status: res.status, ok: res.ok, data, text };
+  }
+};
 
 export const pdfjsUrl = "/vendor/pdf.min.mjs";
 export const workerUrl = "/vendor/pdf.worker.min.mjs";
@@ -95,6 +122,11 @@ export async function saveFiles(files) {
   }
 
   return { saved, location: folder };
+}
+
+/** Abre una URL en el navegador predeterminado del sistema. */
+export async function openExternal(url) {
+  await openUrl(url);
 }
 
 export const usesNativeFilePicker = false;

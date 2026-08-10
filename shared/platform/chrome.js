@@ -58,5 +58,10 @@ export async function saveFiles(files) {
   return { saved, location: "Carpeta de descargas" };
 }
 
+/** Abre una URL en una pestana nueva del navegador. */
+export async function openExternal(url) {
+  await chrome.tabs.create({ url });
+}
+
 /** Abre un selector de archivo nativo. Chrome usa el <input type=file> de la UI. */
 export const usesNativeFilePicker = false;

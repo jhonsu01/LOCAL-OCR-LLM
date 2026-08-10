@@ -138,15 +138,38 @@ select, input[type="text"], input[type="password"], input[type="number"], textar
   font-size: 14px;
   font-family: inherit;
   width: 100%;
+  /* Sin min-width:0 los campos no pueden encogerse por debajo de su
+     min-content y desbordan la tarjeta dentro de grid y flex. */
+  min-width: 0;
+  max-width: 100%;
   min-height: var(--tap);
 }
 select:focus, input:focus, textarea:focus { outline: none; border-color: var(--primary); }
 textarea { resize: vertical; min-height: 96px; line-height: 1.5; }
 
-.input-row { display: flex; gap: 8px; align-items: stretch; }
-.input-row input { flex: 1; min-width: 0; }
+/* Los controles de incremento nativos anaden ancho intrinseco impredecible
+   (y en Android se solapan con el texto). Se ocultan: los valores se escriben
+   a mano y cada campo conserva sus atributos min/max/step para validar. */
+input[type="number"] {
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+input[type="number"]::-webkit-outer-spin-button,
+input[type="number"]::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
 
-.grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.input-row { display: flex; gap: 8px; align-items: stretch; }
+.input-row input { flex: 1 1 auto; min-width: 0; }
+
+/* minmax(0, 1fr) en lugar de 1fr: `1fr` equivale a minmax(auto, 1fr) y `auto`
+   nunca baja de min-content, que es justo lo que provocaba el desbordamiento. */
+.grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
 
 .hint { font-size: 12px; color: var(--text-dim); }
 .hint code, code {
@@ -186,6 +209,9 @@ textarea { resize: vertical; min-height: 96px; line-height: 1.5; }
   display: flex;
   flex-direction: column;
   gap: 11px;
+  /* Impide que un hijo ancho (campo, hash largo) empuje el borde de la tarjeta */
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .card-success { border-color: rgba(16, 185, 129, .45); }
 .card-title { font-size: 14px; font-weight: 700; }
@@ -291,9 +317,15 @@ textarea { resize: vertical; min-height: 96px; line-height: 1.5; }
   gap: 9px;
 }
 .prompt-block + .prompt-block { margin-top: 11px; }
-.prompt-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
-.prompt-head h3 { font-size: 13px; font-weight: 600; }
-.temp-input { width: 90px; flex-shrink: 0; }
+.prompt-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.prompt-head h3 { font-size: 13px; font-weight: 600; min-width: 0; flex: 1 1 auto; }
+.temp-input { width: 92px; flex: 0 0 92px; text-align: center; }
 
 /* ---------- Preview ---------- */
 .preview summary { cursor: pointer; font-size: 13px; color: var(--primary); padding: 4px 0; }
@@ -312,6 +344,47 @@ textarea { resize: vertical; min-height: 96px; line-height: 1.5; }
 }
 
 .sticky-actions { padding-top: 4px; }
+
+/* ---------- Pie con enlace de apoyo ---------- */
+.appfoot {
+  margin-top: auto;
+  padding-top: 16px;
+  /* Holgura final: evita que el ultimo control quede pegado al borde
+     inferior (o bajo la barra de navegacion en moviles). */
+  padding-bottom: 8px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.appfoot-text { font-size: 11.5px; color: var(--text-dim); }
+
+.kofi {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--text-dim);
+  font-family: inherit;
+  font-size: 12px;
+  padding: 7px 12px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: color .15s, border-color .15s, background .15s;
+}
+
+.kofi:hover {
+  color: var(--text);
+  border-color: var(--primary);
+  background: rgba(59, 130, 246, .1);
+}
+
+.kofi svg { flex-shrink: 0; }
+
 .hidden { display: none !important; }
 
 /* ---------- Responsive ---------- */

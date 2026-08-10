@@ -12,6 +12,8 @@ import { processFile } from "../core/processor.js";
 
 const $ = (id) => document.getElementById(id);
 
+const KOFI_URL = "https://ko-fi.com/V7V81LV7GX";
+
 export async function initApp(adapter) {
   const state = {
     adapter,
@@ -161,6 +163,21 @@ function bindEvents(state) {
   $("btn-save-cfg").addEventListener("click", () => saveSettings(state));
   $("btn-reset-cfg").addEventListener("click", () => resetSettings(state));
   $("btn-toggle-key").addEventListener("click", toggleKeyVisibility);
+
+  $("btn-kofi").addEventListener("click", () => openSupportPage(state));
+}
+
+/** Abre la pagina de apoyo en el navegador del sistema, nunca dentro de la app. */
+async function openSupportPage(state) {
+  try {
+    if (typeof state.adapter.openExternal === "function") {
+      await state.adapter.openExternal(KOFI_URL);
+    } else {
+      window.open(KOFI_URL, "_blank", "noopener,noreferrer");
+    }
+  } catch (err) {
+    console.warn("No se pudo abrir el enlace de apoyo:", err);
+  }
 }
 
 function showView(name) {

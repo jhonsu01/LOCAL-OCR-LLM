@@ -251,3 +251,14 @@ entorno de compilación; Capacitor solo necesita Gradle, JDK y el SDK.
 MIT — ver [LICENSE](LICENSE).
 
 pdf.js es de Mozilla Foundation, bajo licencia Apache 2.0.
+
+---
+
+## Apoya el proyecto
+
+Local OCR LLM es **libre y gratuito**, sin anuncios, sin telemetría y sin
+funciones de pago. Si te resulta útil y quieres apoyar su desarrollo:
+
+[![ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/V7V81LV7GX)
+
+Gracias por echar una mano ☕

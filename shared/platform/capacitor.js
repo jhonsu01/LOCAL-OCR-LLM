@@ -14,6 +14,7 @@ import { Filesystem, Directory, Encoding } from "@capacitor/filesystem";
 import { CapacitorHttp } from "@capacitor/core";
 import { App } from "@capacitor/app";
 import { Share } from "@capacitor/share";
+import { AppLauncher } from "@capacitor/app-launcher";
 
 export const platform = "capacitor";
 
@@ -144,6 +145,16 @@ export async function shareFiles(uris) {
     title: "Resultado OCR",
     files: uris
   });
+}
+
+/** Abre una URL en el navegador del sistema, fuera de la app. */
+export async function openExternal(url) {
+  try {
+    await AppLauncher.openUrl({ url });
+  } catch {
+    // Si no hay navegador registrado para el intent, se intenta la via del WebView.
+    window.open(url, "_blank");
+  }
 }
 
 export const usesNativeFilePicker = false;
