@@ -234,13 +234,15 @@ def verify_apk_signature(apk: Path) -> None:
 # --------------------------------------------------------------------------- #
 
 def write_checksums(paths: list[Path], version: str) -> Path:
+    """
+    Escribe SHA256SUMS.txt en el formato exacto de GNU coreutils.
+
+    Sin comentarios ni lineas en blanco: `sha256sum -c` no los admite y avisa
+    con "improperly formatted". Las instrucciones de uso van en las notas de
+    la release, no dentro del archivo.
+    """
     dest = OUT / "SHA256SUMS.txt"
-    lines = [
-        f"# Local OCR LLM v{version}",
-        "# Verifica con:  sha256sum -c SHA256SUMS.txt",
-        "#         o con: Get-FileHash <archivo> -Algorithm SHA256",
-        "",
-    ]
+    lines: list[str] = []
     for p in sorted(paths, key=lambda x: x.name):
         h = hashlib.sha256(p.read_bytes()).hexdigest()
         lines.append(f"{h}  {p.name}")
