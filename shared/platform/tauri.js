@@ -96,12 +96,12 @@ export function openSettings() {
  *
  * @param {{name:string, content:string, mime:string}[]} files
  */
-export async function saveFiles(files) {
+export async function saveFiles(files, labels = {}) {
   const primary = files[0];
   const defaultDir = await downloadDir();
 
   const target = await saveDialog({
-    title: "Guardar resultado",
+    title: labels.saveDialogTitle || "Save result",
     defaultPath: await join(defaultDir, primary.name),
     filters: [{ name: "Markdown", extensions: ["md"] }]
   });

@@ -1,23 +1,23 @@
 /**
- * Cliente para LM Studio (API compatible con OpenAI).
+ * Client for LM Studio (OpenAI-compatible API).
  *
- * Recibe un `httpAdapter` inyectado porque cada plataforma resuelve las
- * peticiones de forma distinta:
- *   - chrome / tauri  -> fetch estandar
- *   - capacitor       -> CapacitorHttp (peticion NATIVA, evita CORS/preflight)
- *
- * El adaptador debe implementar:
- *   async request({url, method, headers, body, timeoutMs})
- *     -> {status, ok, data (objeto parseado), text}
+ * Receives an injected `httpAdapter` because each platform handles HTTP
+ * differently:
+ *   - chrome     -> standard fetch (host_permissions)
+ *   - tauri      -> tauri-plugin-http (native Rust, bypasses WebView2 CORS)
+ *   - capacitor  -> CapacitorHttp (native Android, bypasses WebView CORS)
  */
 
+import { t } from "./i18n.js";
+
 export class LMStudioClient {
-  constructor({ endpoint, model, apiKey, timeoutMs = 180000, http } = {}) {
+  constructor({ endpoint, model, apiKey, timeoutMs = 180000, http, lang = "en" } = {}) {
     this.endpoint = (endpoint || "").replace(/\/+$/, "");
     this.model = model || "glm-ocr";
     this.apiKey = typeof apiKey === "string" ? apiKey.trim() : "";
     this.timeoutMs = timeoutMs;
-    if (!http) throw new Error("LMStudioClient requiere un httpAdapter");
+    this.lang = lang;
+    if (!http) throw new Error("LMStudioClient requires an httpAdapter");
     this.http = http;
   }
 
@@ -30,14 +30,15 @@ export class LMStudioClient {
   /** GET /v1/models -> {ok, models[], error?} */
   async testConnection(timeoutMs = 10000) {
     if (!this.endpoint) {
-      return { ok: false, error: "Endpoint no configurado." };
+      return { ok: false, error: t(this.lang, "errEndpointNotConfigured") };
     }
     try {
       const res = await this.http.request({
         url: `${this.endpoint}/v1/models`,
         method: "GET",
         headers: this._headers(),
-        timeoutMs
+        timeoutMs,
+        lang: this.lang
       });
       if (!res.ok) {
         return { ok: false, error: `HTTP ${res.status}` };
@@ -52,7 +53,7 @@ export class LMStudioClient {
   }
 
   /**
-   * Chat completion multimodal con una imagen en data URI.
+   * Multimodal chat completion with an image data URI.
    * @returns {Promise<{text:string, usage:object|null}>}
    */
   async chatWithImage({
@@ -62,7 +63,7 @@ export class LMStudioClient {
     maxTokens = 4096,
     systemPrompt
   }) {
-    if (!this.endpoint) throw new Error("Endpoint no configurado.");
+    if (!this.endpoint) throw new Error(t(this.lang, "errEndpointNotConfigured"));
 
     const messages = [];
     if (systemPrompt) messages.push({ role: "system", content: systemPrompt });
@@ -85,7 +86,8 @@ export class LMStudioClient {
         max_tokens: maxTokens,
         stream: false
       },
-      timeoutMs: this.timeoutMs
+      timeoutMs: this.timeoutMs,
+      lang: this.lang
     });
 
     if (!res.ok) {
@@ -99,13 +101,13 @@ export class LMStudioClient {
 }
 
 /**
- * Adaptador HTTP basado en `fetch`. Sirve para Chrome y Tauri.
+ * Standard fetch-based HTTP adapter (used by Chrome extension).
  */
 export const fetchHttpAdapter = {
-  async request({ url, method, headers, body, timeoutMs = 180000 }) {
+  async request({ url, method, headers, body, timeoutMs = 180000, lang = "en" }) {
     const ctrl = new AbortController();
     const timer = setTimeout(
-      () => ctrl.abort(new Error("Tiempo de espera agotado")),
+      () => ctrl.abort(new Error(t(lang, "errTimeout"))),
       timeoutMs
     );
     try {
@@ -120,7 +122,7 @@ export const fetchHttpAdapter = {
       try {
         data = text ? JSON.parse(text) : null;
       } catch {
-        /* respuesta no-JSON: se conserva en `text` */
+        /* non-JSON response kept in `text` */
       }
       return { status: res.status, ok: res.ok, data, text };
     } finally {

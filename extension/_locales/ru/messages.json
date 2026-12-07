@@ -1,0 +1,8 @@
+{
+  "extDescription": {
+    "message": "Конвертирует изображения и PDF в Markdown с помощью локального ИИ (LM Studio). Создаёт проверяемую целостность SHA-256 и метку времени."
+  },
+  "actionTitle": {
+    "message": "Local OCR LLM (открыть боковую панель)"
+  }
+}

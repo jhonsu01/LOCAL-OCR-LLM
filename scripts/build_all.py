@@ -113,7 +113,7 @@ def build_desktop(version: str) -> Path:
 
     if not (desktop / "node_modules").exists():
         log("    instalando dependencias npm...")
-        run(["npm", "install"], desktop, "desktop-npm-install.log")
+        run("npm install", desktop, "desktop-npm-install.log")
 
     msi_dir = desktop / "src-tauri" / "target" / "release" / "bundle" / "msi"
 
@@ -210,7 +210,7 @@ def build_android(version: str) -> Path:
 
     if not (mobile / "node_modules").exists():
         log("    instalando dependencias npm...")
-        run(["npm", "install"], mobile, "mobile-npm-install.log")
+        run("npm install", mobile, "mobile-npm-install.log")
 
     run("npm run build", mobile, "mobile-vite-build.log")
     run("npx cap sync android", mobile, "mobile-cap-sync.log")

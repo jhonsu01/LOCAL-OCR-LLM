@@ -36,7 +36,7 @@ export function openSettings() {
  * Descarga archivos mediante chrome.downloads.
  * @param {{name:string, content:string, mime:string}[]} files
  */
-export async function saveFiles(files) {
+export async function saveFiles(files, labels = {}) {
   const saved = [];
   for (const f of files) {
     const blob = new Blob([f.content], { type: f.mime });
@@ -55,7 +55,7 @@ export async function saveFiles(files) {
     }
     setTimeout(() => URL.revokeObjectURL(url), 60_000);
   }
-  return { saved, location: "Carpeta de descargas" };
+  return { saved, location: labels.downloadsFolder || "Downloads" };
 }
 
 /** Abre una URL en una pestana nueva del navegador. */

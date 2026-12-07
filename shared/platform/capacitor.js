@@ -100,7 +100,7 @@ const OUTPUT_DIR = "LocalOcrLlm";
  * Escribe los archivos en Documents/LocalOcrLlm y ofrece compartirlos.
  * @param {{name:string, content:string, mime:string}[]} files
  */
-export async function saveFiles(files) {
+export async function saveFiles(files, labels = {}) {
   try {
     await Filesystem.mkdir({
       path: OUTPUT_DIR,
@@ -134,15 +134,15 @@ export async function saveFiles(files) {
   return {
     saved,
     uris,
-    location: `Documentos/${OUTPUT_DIR}`
+    location: labels.documentsFolder || `Documents/${OUTPUT_DIR}`
   };
 }
 
 /** Comparte los archivos ya guardados mediante la hoja nativa de Android. */
-export async function shareFiles(uris) {
+export async function shareFiles(uris, labels = {}) {
   if (!uris?.length) return;
   await Share.share({
-    title: "Resultado OCR",
+    title: labels.shareTitle || "OCR Result",
     files: uris
   });
 }

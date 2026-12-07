@@ -1,0 +1,8 @@
+{
+  "extDescription": {
+    "message": "使用本地 AI（LM Studio）将图片和 PDF 转换为 Markdown，并生成可验证的 SHA-256 完整性校验和时间戳。"
+  },
+  "actionTitle": {
+    "message": "Local OCR LLM（打开侧边栏）"
+  }
+}

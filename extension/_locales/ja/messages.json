@@ -1,0 +1,8 @@
+{
+  "extDescription": {
+    "message": "ローカル AI（LM Studio）で画像や PDF を Markdown に変換。検証可能な SHA-256 整合性ファイルとタイムスタンプを生成します。"
+  },
+  "actionTitle": {
+    "message": "Local OCR LLM（サイドパネルを開く）"
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "extDescription": {
+    "message": "Convertit images et PDF en Markdown avec une IA locale (LM Studio). Génère une intégrité SHA-256 + horodatage vérifiable."
+  },
+  "actionTitle": {
+    "message": "Local OCR LLM (ouvrir le panneau latéral)"
+  }
+}

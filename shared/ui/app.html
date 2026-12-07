@@ -7,40 +7,43 @@
         <span class="brand-sub" id="app-version">v0.0.0</span>
       </div>
     </div>
-    <button id="btn-settings" class="icon-btn" title="Ajustes" aria-label="Ajustes">
-      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33 1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V12a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-    </button>
+    <div class="topbar-actions">
+      <select id="lang-select" class="lang-select" aria-label="Language" title="Language"></select>
+      <button id="btn-settings" class="icon-btn" title="Settings" aria-label="Settings">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33 1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V12a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      </button>
+    </div>
   </header>
 
-  <!-- ============ VISTA PRINCIPAL ============ -->
+  <!-- ============ MAIN VIEW ============ -->
   <main class="view" id="view-main">
-    <button class="statusbar" id="statusbar" type="button" title="Pulsa para reintentar la conexion">
+    <button class="statusbar" id="statusbar" type="button" title="Click to retry connection">
       <span class="dot dot-unknown" id="status-dot"></span>
-      <span class="status-text" id="status-text">Comprobando conexion...</span>
-      <span class="status-action">Probar</span>
+      <span class="status-text" id="status-text">Checking connection...</span>
+      <span class="status-action" data-i18n="statusTest">Test</span>
     </button>
 
     <section class="block">
-      <label class="field-label" for="mode">Modo de procesamiento</label>
+      <label class="field-label" for="mode" data-i18n="modeLabel">Processing mode</label>
       <select id="mode"></select>
       <p class="hint" id="mode-hint"></p>
     </section>
 
     <section class="dropzone" id="dropzone" role="button" tabindex="0"
-             aria-label="Seleccionar imagen o PDF">
+             aria-label="Select an image or PDF">
       <svg viewBox="0 0 24 24" width="38" height="38" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-      <p class="dz-title">Selecciona una imagen o PDF</p>
-      <p class="hint" id="dz-sub">Tambien puedes arrastrarlo aqui</p>
+      <p class="dz-title" data-i18n="dropzoneTitle">Select an image or PDF</p>
+      <p class="hint" id="dz-sub">You can also drag and drop it here</p>
       <input type="file" id="file-input" accept="image/*,application/pdf" hidden>
     </section>
 
     <section class="card hidden" id="file-info">
-      <div class="kv"><span>Archivo</span><b id="file-name">--</b></div>
-      <div class="kv"><span>Tipo</span><b id="file-type">--</b></div>
-      <div class="kv"><span>Tamano</span><b id="file-size">--</b></div>
+      <div class="kv"><span data-i18n="fileLabel">File</span><b id="file-name">--</b></div>
+      <div class="kv"><span data-i18n="typeLabel">Type</span><b id="file-type">--</b></div>
+      <div class="kv"><span data-i18n="sizeLabel">Size</span><b id="file-size">--</b></div>
     </section>
 
-    <button id="btn-process" class="btn btn-primary btn-block" disabled>Procesar</button>
+    <button id="btn-process" class="btn btn-primary btn-block" disabled data-i18n="btnProcess">Process</button>
 
     <section class="card hidden" id="progress-card">
       <div class="pbar"><div class="pbar-fill" id="pbar-fill"></div></div>
@@ -48,103 +51,112 @@
     </section>
 
     <section class="card card-success hidden" id="results-card">
-      <h2 class="card-title">Procesado correctamente</h2>
-      <div class="kv-hash"><span>SHA-256 original</span><code id="hash-original">--</code></div>
-      <div class="kv-hash"><span>SHA-256 markdown</span><code id="hash-md">--</code></div>
-      <div class="kv-hash"><span>Marca de tiempo</span><code id="hash-time">--</code></div>
+      <h2 class="card-title" data-i18n="resultsTitle">Processed successfully</h2>
+      <div class="kv-hash"><span data-i18n="hashOriginal">Original SHA-256</span><code id="hash-original">--</code></div>
+      <div class="kv-hash"><span data-i18n="hashMarkdown">Markdown SHA-256</span><code id="hash-md">--</code></div>
+      <div class="kv-hash"><span data-i18n="hashTimestamp">Timestamp</span><code id="hash-time">--</code></div>
       <div class="btn-row">
-        <button id="btn-save" class="btn btn-primary">Guardar archivos</button>
-        <button id="btn-share" class="btn btn-ghost hidden">Compartir</button>
+        <button id="btn-save" class="btn btn-primary" data-i18n="btnSave">Save files</button>
+        <button id="btn-share" class="btn btn-ghost hidden" data-i18n="btnShare">Share</button>
       </div>
       <p class="hint hidden" id="saved-note"></p>
       <details class="preview">
-        <summary>Ver Markdown generado</summary>
+        <summary data-i18n="previewSummary">View generated Markdown</summary>
         <pre id="md-preview"></pre>
       </details>
-      <button id="btn-reset" class="linkbtn">Procesar otro archivo</button>
+      <button id="btn-reset" class="linkbtn" data-i18n="btnReset">Process another file</button>
     </section>
 
     <section class="alert hidden" id="error-box" role="alert">
       <p id="error-text"></p>
-      <button id="btn-error-close" class="linkbtn">Cerrar</button>
+      <button id="btn-error-close" class="linkbtn" data-i18n="btnClose">Close</button>
     </section>
   </main>
 
-  <!-- ============ VISTA AJUSTES ============ -->
+  <!-- ============ SETTINGS VIEW ============ -->
   <section class="view hidden" id="view-settings">
-    <button id="btn-back" class="linkbtn back">&larr; Volver</button>
+    <button id="btn-back" class="linkbtn back" data-i18n="btnBack">&larr; Back</button>
 
     <section class="card">
-      <h2 class="card-title">Conexion con LM Studio</h2>
+      <h2 class="card-title" data-i18n="langCardTitle">Language</h2>
+      <div class="block">
+        <label class="field-label" for="cfg-language" data-i18n="langFieldLabel">Interface language</label>
+        <select id="cfg-language"></select>
+        <p class="hint" data-i18n="langHint">Changes the UI language immediately. Default prompts also update if not customized.</p>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2 class="card-title" data-i18n="connCardTitle">LM Studio connection</h2>
 
       <div class="block">
-        <label class="field-label" for="cfg-endpoint">Endpoint</label>
+        <label class="field-label" for="cfg-endpoint" data-i18n="endpointLabel">Endpoint</label>
         <input type="text" id="cfg-endpoint" placeholder="http://127.0.0.1:1234" spellcheck="false" autocapitalize="off">
         <p class="hint" id="endpoint-hint"></p>
       </div>
 
       <div class="block">
-        <label class="field-label" for="cfg-model">Identificador del modelo</label>
+        <label class="field-label" for="cfg-model" data-i18n="modelLabel">Model identifier</label>
         <input type="text" id="cfg-model" placeholder="glm-ocr" spellcheck="false" autocapitalize="off">
-        <p class="hint">Debe coincidir con el <code>id</code> devuelto por <code>/v1/models</code>.</p>
+        <p class="hint" id="model-hint"></p>
       </div>
 
       <div class="block">
-        <label class="field-label" for="cfg-apikey">API key (opcional)</label>
+        <label class="field-label" for="cfg-apikey" data-i18n="apiKeyLabel">API key (optional)</label>
         <div class="input-row">
-          <input type="password" id="cfg-apikey" placeholder="Vacio si no requiere autenticacion" autocomplete="off" spellcheck="false">
-          <button type="button" id="btn-toggle-key" class="btn btn-ghost btn-sm">Ver</button>
+          <input type="password" id="cfg-apikey" placeholder="Leave empty if no authentication is required" autocomplete="off" spellcheck="false">
+          <button type="button" id="btn-toggle-key" class="btn btn-ghost btn-sm" data-i18n="btnShow">Show</button>
         </div>
-        <p class="hint">Se envia como <code>Authorization: Bearer</code>. Se guarda sin cifrar en el almacenamiento local de la app.</p>
+        <p class="hint" id="apikey-hint"></p>
       </div>
 
       <div class="btn-row">
-        <button id="btn-test" class="btn btn-primary">Probar conexion</button>
+        <button id="btn-test" class="btn btn-primary" data-i18n="btnTestConn">Test connection</button>
         <span class="pill" id="test-result"></span>
       </div>
       <div class="models hidden" id="models-box">
-        <p class="hint">Modelos cargados (pulsa para seleccionar):</p>
+        <p class="hint" data-i18n="modelsLoadedHint">Loaded models (click to select):</p>
         <ul id="models-list"></ul>
       </div>
     </section>
 
     <section class="card">
-      <h2 class="card-title">Procesamiento</h2>
+      <h2 class="card-title" data-i18n="procCardTitle">Processing</h2>
       <div class="grid-3">
         <div class="block">
-          <label class="field-label" for="cfg-maxdim">Lado max. imagen (px)</label>
+          <label class="field-label" for="cfg-maxdim" data-i18n="maxDimLabel">Max image side (px)</label>
           <input type="number" id="cfg-maxdim" min="512" max="4096" step="64">
         </div>
         <div class="block">
-          <label class="field-label" for="cfg-scale">Escala render PDF</label>
+          <label class="field-label" for="cfg-scale" data-i18n="pdfScaleLabel">PDF render scale</label>
           <input type="number" id="cfg-scale" min="1" max="4" step="0.1">
         </div>
         <div class="block">
-          <label class="field-label" for="cfg-maxtokens">max_tokens</label>
+          <label class="field-label" for="cfg-maxtokens" data-i18n="maxTokensLabel">max_tokens</label>
           <input type="number" id="cfg-maxtokens" min="256" max="32000" step="256">
         </div>
       </div>
-      <p class="hint">Mayor resolucion mejora el OCR pero aumenta el tiempo por pagina.</p>
+      <p class="hint" data-i18n="procHint">Higher resolution improves OCR quality but increases time per page.</p>
     </section>
 
     <section class="card">
-      <h2 class="card-title">Prompts por modo</h2>
+      <h2 class="card-title" data-i18n="promptsCardTitle">Prompts by mode</h2>
       <div id="prompts-container"></div>
     </section>
 
     <div class="btn-row sticky-actions">
-      <button id="btn-save-cfg" class="btn btn-primary">Guardar ajustes</button>
-      <button id="btn-reset-cfg" class="btn btn-ghost">Restaurar valores</button>
+      <button id="btn-save-cfg" class="btn btn-primary" data-i18n="btnSaveCfg">Save settings</button>
+      <button id="btn-reset-cfg" class="btn btn-ghost" data-i18n="btnResetCfg">Reset defaults</button>
       <span class="pill" id="save-result"></span>
     </div>
   </section>
 
   <footer class="appfoot">
-    <button type="button" id="btn-repo" class="appfoot-link" title="Abrir el repositorio en GitHub">
+    <button type="button" id="btn-repo" class="appfoot-link" title="Open repository on GitHub">
       <svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true">
         <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/>
       </svg>
-      Proyecto libre y gratuito
+      <span data-i18n="footerRepo">Free &amp; open-source project</span>
     </button>
     <button type="button" id="btn-kofi" class="kofi">
       <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor"
@@ -155,7 +167,7 @@
         <line x1="10" y1="1" x2="10" y2="4"></line>
         <line x1="14" y1="1" x2="14" y2="4"></line>
       </svg>
-      Invitame un cafe
+      <span data-i18n="footerKofi">Buy me a coffee</span>
     </button>
   </footer>
 </div>

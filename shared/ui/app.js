@@ -1,14 +1,24 @@
 /**
- * Controlador de UI compartido por las tres plataformas.
- *
- * Se inicializa con un adaptador de plataforma (`shared/platform/*.js`), que
- * resuelve almacenamiento, HTTP, rutas de pdf.js y guardado de archivos.
+ * Shared UI controller across all three platforms (Chrome, Windows Tauri,
+ * Android Capacitor) with 9-language i18n support.
  */
 
 import { ConfigStore, normalizeEndpoint, validateEndpoint } from "../core/config.js";
 import { LMStudioClient } from "../core/lm-client.js";
-import { MODES, MODE_KEYS } from "../core/modes.js";
+import {
+  MODE_KEYS,
+  getModeLabel,
+  getModeHint,
+  getModeDefaultPrompt
+} from "../core/modes.js";
 import { processFile } from "../core/processor.js";
+import {
+  LANGUAGES,
+  resolveLanguage,
+  getHtmlLang,
+  isDefaultPrompt,
+  t
+} from "../core/i18n.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -20,23 +30,28 @@ export async function initApp(adapter) {
     adapter,
     configStore: new ConfigStore(adapter.storage, adapter.platform),
     config: null,
+    lang: "en",
     client: null,
     file: null,
     result: null,
-    lastUris: null
+    lastUris: null,
+    lastStatus: { level: "unknown", key: "statusChecking", vars: null, raw: null },
+    lastSavedLocation: null
   };
 
   if (typeof adapter.initVersion === "function") await adapter.initVersion();
   state.config = await state.configStore.load();
+  state.lang = resolveLanguage(state.config.language);
   rebuildClient(state);
 
   renderStatic(state);
   bindEvents(state);
   populateSettings(state);
+  applyTranslations(state);
   await checkConnection(state, false);
 }
 
-/* ============================ Infraestructura ============================ */
+/* ============================ Infrastructure ============================= */
 
 function rebuildClient(state) {
   state.client = new LMStudioClient({
@@ -44,45 +59,167 @@ function rebuildClient(state) {
     model: state.config.model,
     apiKey: state.config.apiKey,
     timeoutMs: state.config.requestTimeoutMs,
-    http: state.adapter.http
+    http: state.adapter.http,
+    lang: state.lang
   });
 }
 
 function renderStatic(state) {
   $("app-version").textContent = "v" + state.adapter.appVersion();
 
+  // Topbar quick language switcher (9 explicit languages)
+  const topLang = $("lang-select");
+  setChildren(topLang);
+  for (const item of LANGUAGES) {
+    const opt = document.createElement("option");
+    opt.value = item.code;
+    opt.textContent = item.label;
+    topLang.appendChild(opt);
+  }
+
+  // Settings language selector ("auto" + 9 languages)
+  const cfgLang = $("cfg-language");
+  setChildren(cfgLang);
+  const autoOpt = document.createElement("option");
+  autoOpt.value = "auto";
+  autoOpt.id = "cfg-lang-auto-opt";
+  autoOpt.textContent = t(state.lang, "langAuto");
+  cfgLang.appendChild(autoOpt);
+  for (const item of LANGUAGES) {
+    const opt = document.createElement("option");
+    opt.value = item.code;
+    opt.textContent = item.label;
+    cfgLang.appendChild(opt);
+  }
+
+  // Mode dropdown
   const modeSel = $("mode");
-  modeSel.innerHTML = "";
+  setChildren(modeSel);
   for (const key of MODE_KEYS) {
     const opt = document.createElement("option");
     opt.value = key;
-    opt.textContent = MODES[key].label;
+    opt.textContent = getModeLabel(key, state.lang);
     modeSel.appendChild(opt);
   }
-  updateModeHint();
 
-  // Bloques de prompt por modo (DOM directo: nada de innerHTML)
+  // Prompt blocks per mode (direct DOM nodes, no innerHTML)
   const container = $("prompts-container");
-  container.replaceChildren();
+  setChildren(container);
   for (const key of MODE_KEYS) {
-    container.appendChild(buildPromptBlock(key));
+    container.appendChild(buildPromptBlock(key, state.lang));
   }
+}
 
-  // Aviso especifico de Android sobre la IP de la LAN
-  $("endpoint-hint").replaceChildren(
-    ...(state.adapter.platform === "capacitor"
-      ? [
-          text("Introduce la IP del PC donde corre LM Studio en tu red local, por ejemplo "),
-          el("code", "http://192.168.1.50:1234"),
-          text(". "),
-          el("b", "No uses 127.0.0.1"),
-          text(": en el movil apunta al propio telefono.")
-        ]
-      : [text("URL base del servidor de LM Studio, sin "), el("code", "/v1"), text(".")])
+function applyTranslations(state) {
+  const lang = state.lang;
+  document.documentElement.lang = getHtmlLang(lang);
+
+  // Sync selectors
+  $("lang-select").value = lang;
+  $("cfg-language").value = state.config.language || "auto";
+  const autoOpt = $("cfg-lang-auto-opt");
+  if (autoOpt) autoOpt.textContent = t(lang, "langAuto");
+
+  // Generic data-i18n elements
+  document.querySelectorAll("[data-i18n]").forEach((node) => {
+    const key = node.getAttribute("data-i18n");
+    if (key) node.textContent = t(lang, key);
+  });
+
+  // Attributes & placeholders
+  $("lang-select").setAttribute("aria-label", t(lang, "langLabel"));
+  $("lang-select").setAttribute("title", t(lang, "langLabel"));
+  $("btn-settings").setAttribute("title", t(lang, "settingsTitle"));
+  $("btn-settings").setAttribute("aria-label", t(lang, "settingsTitle"));
+  $("statusbar").setAttribute("title", t(lang, "statusRetryTitle"));
+  $("dropzone").setAttribute("aria-label", t(lang, "dropzoneAria"));
+  $("cfg-apikey").setAttribute("placeholder", t(lang, "apiKeyPlaceholder"));
+  $("btn-repo").setAttribute("title", t(lang, "footerRepoTitle"));
+
+  // Toggle key button preserves current visibility state
+  const keyVisible = $("cfg-apikey").type === "text";
+  $("btn-toggle-key").textContent = t(lang, keyVisible ? "btnHide" : "btnShow");
+
+  // Dropzone subtitle (desktop vs mobile)
+  $("dz-sub").textContent = t(
+    lang,
+    state.adapter.platform === "capacitor" ? "dropzoneSubMobile" : "dropzoneSubDesktop"
   );
 
-  if (state.adapter.platform === "capacitor") {
-    $("dz-sub").textContent = "Pulsa para elegir desde tu dispositivo";
+  // Rich hints with inline <code> / <b>
+  renderRichHint(
+    $("endpoint-hint"),
+    t(lang, state.adapter.platform === "capacitor" ? "endpointHintMobile" : "endpointHintDesktop")
+  );
+  renderRichHint($("model-hint"), t(lang, "modelHint"));
+  renderRichHint($("apikey-hint"), t(lang, "apiKeyHint"));
+
+  // Mode options and hints
+  const modeSel = $("mode");
+  for (const opt of modeSel.options) {
+    opt.textContent = getModeLabel(opt.value, lang);
+  }
+  updateModeHint(state);
+
+  // Prompt block headers, aria-labels, and hints
+  for (const key of MODE_KEYS) {
+    const label = getModeLabel(key, lang);
+    const titleEl = $(`prompt-title-${key}`);
+    if (titleEl) titleEl.textContent = label;
+    const tempEl = $(`temp-${key}`);
+    if (tempEl) tempEl.setAttribute("aria-label", t(lang, "tempAria", { mode: label }));
+    const hintEl = $(`prompt-hint-${key}`);
+    if (hintEl) hintEl.textContent = getModeHint(key, lang);
+  }
+
+  // Dynamic elements if already visible
+  if (state.file && !state.file.type) {
+    $("file-type").textContent = t(lang, "typeUnknown");
+  }
+  if (state.lastSavedLocation) {
+    $("saved-note").textContent = t(lang, "savedTo", { location: state.lastSavedLocation });
+  }
+  if (state.lastStatus) {
+    const s = state.lastStatus;
+    const msg = s.key ? t(lang, s.key, s.vars) : s.raw || "";
+    $("status-dot").className = `dot dot-${s.level}`;
+    $("status-text").textContent = msg;
+  }
+}
+
+/**
+ * Safely renders hint templates containing `{code:...}` and `{bold:...}`
+ * tokens into DOM nodes without using innerHTML.
+ */
+function renderRichHint(container, template) {
+  const nodes = [];
+  const regex = /\{(code|bold):([^}]+)\}/g;
+  let lastIndex = 0;
+  let match;
+  while ((match = regex.exec(template)) !== null) {
+    if (match.index > lastIndex) {
+      nodes.push(text(template.slice(lastIndex, match.index)));
+    }
+    const tag = match[1] === "code" ? "code" : "b";
+    nodes.push(el(tag, match[2]));
+    lastIndex = regex.lastIndex;
+  }
+  if (lastIndex < template.length) {
+    nodes.push(text(template.slice(lastIndex)));
+  }
+  setChildren(container, ...nodes);
+}
+
+/**
+ * Replaces all child nodes of `container` without relying on
+ * `Element.prototype.replaceChildren` (unsupported on Android WebView < 86).
+ */
+function setChildren(container, ...nodes) {
+  while (container.firstChild) {
+    container.removeChild(container.firstChild);
+  }
+  for (const node of nodes) {
+    container.appendChild(node);
   }
 }
 
@@ -97,11 +234,14 @@ function el(tag, textContent, className) {
   return node;
 }
 
-function buildPromptBlock(key) {
+function buildPromptBlock(key, lang) {
   const block = el("div", null, "prompt-block");
+  const label = getModeLabel(key, lang);
 
   const head = el("div", null, "prompt-head");
-  head.appendChild(el("h3", MODES[key].label));
+  const h3 = el("h3", label);
+  h3.id = `prompt-title-${key}`;
+  head.appendChild(h3);
 
   const temp = document.createElement("input");
   temp.type = "number";
@@ -110,24 +250,61 @@ function buildPromptBlock(key) {
   temp.min = "0";
   temp.max = "2";
   temp.step = "0.05";
-  temp.setAttribute("aria-label", `Temperatura para ${MODES[key].label}`);
+  temp.setAttribute("aria-label", t(lang, "tempAria", { mode: label }));
   head.appendChild(temp);
 
   const area = document.createElement("textarea");
   area.id = `prompt-${key}`;
   area.rows = 4;
 
-  block.append(head, area, el("p", MODES[key].hint, "hint"));
+  const hint = el("p", getModeHint(key, lang), "hint");
+  hint.id = `prompt-hint-${key}`;
+
+  block.append(head, area, hint);
   return block;
 }
 
+async function switchLanguage(state, newPref) {
+  const nextLang = resolveLanguage(newPref);
+  const updatedPrompts = { ...state.config.prompts };
+
+  // Update unmodified default prompts to the newly selected language while
+  // preserving any custom prompts edited by the user.
+  for (const k of MODE_KEYS) {
+    const currentInput = $(`prompt-${k}`)?.value ?? state.config.prompts[k];
+    if (isDefaultPrompt(k, currentInput)) {
+      const localizedDefault = getModeDefaultPrompt(k, nextLang);
+      updatedPrompts[k] = localizedDefault;
+      if ($(`prompt-${k}`)) $(`prompt-${k}`).value = localizedDefault;
+    } else {
+      updatedPrompts[k] = currentInput;
+    }
+  }
+
+  state.lang = nextLang;
+  state.config = await state.configStore.save({
+    ...state.config,
+    language: newPref,
+    prompts: updatedPrompts
+  });
+  rebuildClient(state);
+  applyTranslations(state);
+}
+
 function bindEvents(state) {
+  $("lang-select").addEventListener("change", (e) => {
+    switchLanguage(state, e.target.value);
+  });
+  $("cfg-language").addEventListener("change", (e) => {
+    switchLanguage(state, e.target.value);
+  });
+
   $("btn-settings").addEventListener("click", () => showView("settings"));
   $("btn-back").addEventListener("click", () => showView("main"));
   window.addEventListener("app:open-settings", () => showView("settings"));
 
   $("statusbar").addEventListener("click", () => checkConnection(state, true));
-  $("mode").addEventListener("change", updateModeHint);
+  $("mode").addEventListener("change", () => updateModeHint(state));
 
   const dz = $("dropzone");
   const input = $("file-input");
@@ -163,17 +340,12 @@ function bindEvents(state) {
   $("btn-test").addEventListener("click", () => testFromSettings(state));
   $("btn-save-cfg").addEventListener("click", () => saveSettings(state));
   $("btn-reset-cfg").addEventListener("click", () => resetSettings(state));
-  $("btn-toggle-key").addEventListener("click", toggleKeyVisibility);
+  $("btn-toggle-key").addEventListener("click", () => toggleKeyVisibility(state));
 
   $("btn-kofi").addEventListener("click", () => openExternalLink(state, KOFI_URL));
   $("btn-repo").addEventListener("click", () => openExternalLink(state, REPO_URL));
 }
 
-/**
- * Abre un enlace en el navegador del sistema, nunca dentro de la aplicacion.
- * Si el adaptador falla se informa al usuario con la URL, para que no quede
- * la sensacion de que el boton no hace nada.
- */
 async function openExternalLink(state, url) {
   try {
     if (typeof state.adapter.openExternal === "function") {
@@ -182,8 +354,8 @@ async function openExternalLink(state, url) {
     }
     window.open(url, "_blank", "noopener,noreferrer");
   } catch (err) {
-    console.warn("No se pudo abrir el enlace:", err);
-    showError(`No se pudo abrir el navegador. Copia esta direccion: ${url}`);
+    console.warn("Could not open link:", err);
+    showError(t(state.lang, "errOpenLink", { url }));
   }
 }
 
@@ -193,30 +365,31 @@ function showView(name) {
   window.scrollTo(0, 0);
 }
 
-function updateModeHint() {
-  $("mode-hint").textContent = MODES[$("mode").value]?.hint || "";
+function updateModeHint(state) {
+  $("mode-hint").textContent = getModeHint($("mode").value, state.lang);
 }
 
-/* ============================== Conexion ================================ */
+/* ============================== Connection =============================== */
 
 async function checkConnection(state, verbose) {
-  setStatus("unknown", "Comprobando conexion...");
+  setStatus(state, "unknown", "statusChecking");
 
-  const check = validateEndpoint(state.config.endpoint, state.adapter.platform);
+  const check = validateEndpoint(state.config.endpoint, state.adapter.platform, state.lang);
   if (!check.ok) {
-    setStatus("error", check.reason);
+    if (check.reasonKey) {
+      setStatus(state, "error", check.reasonKey);
+    } else {
+      setStatusRaw(state, "error", check.reason);
+    }
     if (verbose) showView("settings");
     return;
   }
 
   const res = await state.client.testConnection();
   if (!res.ok) {
-    setStatus("error", `Sin conexion: ${res.error}`);
+    setStatus(state, "error", "statusDisconnected", { error: res.error });
     if (verbose) {
-      showError(
-        `No se pudo conectar con ${state.config.endpoint}. ` +
-          "Comprueba que LM Studio este ejecutandose con el servidor activo y el modelo cargado."
-      );
+      showError(t(state.lang, "errConnectDetail", { endpoint: state.config.endpoint }));
     }
     return;
   }
@@ -225,26 +398,32 @@ async function checkConnection(state, verbose) {
     m.toLowerCase().includes(state.config.model.toLowerCase())
   );
   setStatus(
+    state,
     found ? "ok" : "warning",
-    found
-      ? `Conectado. Modelo "${state.config.model}" disponible.`
-      : `Conectado, pero "${state.config.model}" no esta cargado.`
+    found ? "statusConnectedModelOk" : "statusConnectedModelMissing",
+    { model: state.config.model }
   );
 }
 
-function setStatus(level, text) {
-  const dot = $("status-dot");
-  dot.className = `dot dot-${level}`;
-  $("status-text").textContent = text;
+function setStatus(state, level, key, vars = null) {
+  state.lastStatus = { level, key, vars, raw: null };
+  $("status-dot").className = `dot dot-${level}`;
+  $("status-text").textContent = t(state.lang, key, vars);
 }
 
-/* =============================== Archivo ================================ */
+function setStatusRaw(state, level, message) {
+  state.lastStatus = { level, key: null, vars: null, raw: message };
+  $("status-dot").className = `dot dot-${level}`;
+  $("status-text").textContent = message;
+}
+
+/* =============================== File OCR ================================ */
 
 function selectFile(state, file) {
   state.file = file;
   $("file-info").classList.remove("hidden");
   $("file-name").textContent = file.name;
-  $("file-type").textContent = file.type || "(desconocido)";
+  $("file-type").textContent = file.type || t(state.lang, "typeUnknown");
   $("file-size").textContent = formatBytes(file.size);
   $("btn-process").disabled = false;
   $("results-card").classList.add("hidden");
@@ -260,7 +439,7 @@ function formatBytes(b) {
 async function runProcess(state) {
   if (!state.file) return;
 
-  const check = validateEndpoint(state.config.endpoint, state.adapter.platform);
+  const check = validateEndpoint(state.config.endpoint, state.adapter.platform, state.lang);
   if (!check.ok) {
     showError(check.reason);
     showView("settings");
@@ -273,6 +452,7 @@ async function runProcess(state) {
   $("progress-card").classList.remove("hidden");
   $("saved-note").classList.add("hidden");
   state.lastUris = null;
+  state.lastSavedLocation = null;
 
   try {
     const result = await processFile({
@@ -286,6 +466,7 @@ async function runProcess(state) {
       appVersion: state.adapter.appVersion(),
       pdfjsUrl: state.adapter.pdfjsUrl,
       workerUrl: state.adapter.workerUrl,
+      lang: state.lang,
       onProgress: ({ percent, message }) => {
         $("pbar-fill").style.width = `${Math.max(0, Math.min(100, percent))}%`;
         $("progress-text").textContent = message;
@@ -306,7 +487,7 @@ async function runProcess(state) {
   } catch (err) {
     console.error(err);
     $("progress-card").classList.add("hidden");
-    showError(`Error al procesar: ${err?.message || err}`);
+    showError(t(state.lang, "errProcess", { error: err?.message || err }));
   } finally {
     $("btn-process").disabled = false;
   }
@@ -316,17 +497,25 @@ async function saveResult(state) {
   if (!state.result) return;
   const r = state.result;
   try {
-    const out = await state.adapter.saveFiles([
-      { name: r.mdName, content: r.markdown, mime: "text/markdown;charset=utf-8" },
-      { name: r.integrityName, content: r.integrityJson, mime: "application/json;charset=utf-8" }
-    ]);
+    const out = await state.adapter.saveFiles(
+      [
+        { name: r.mdName, content: r.markdown, mime: "text/markdown;charset=utf-8" },
+        { name: r.integrityName, content: r.integrityJson, mime: "application/json;charset=utf-8" }
+      ],
+      {
+        saveDialogTitle: t(state.lang, "saveDialogTitle"),
+        downloadsFolder: t(state.lang, "downloadsFolder"),
+        documentsFolder: t(state.lang, "documentsFolder", { dir: "LocalOcrLlm" })
+      }
+    );
     if (out.cancelled) return;
     state.lastUris = out.uris || null;
+    state.lastSavedLocation = out.location;
     const note = $("saved-note");
-    note.textContent = `Guardado en: ${out.location}`;
+    note.textContent = t(state.lang, "savedTo", { location: out.location });
     note.classList.remove("hidden");
   } catch (err) {
-    showError(`No se pudo guardar: ${err?.message || err}`);
+    showError(t(state.lang, "errSave", { error: err?.message || err }));
   }
 }
 
@@ -334,9 +523,13 @@ async function shareResult(state) {
   if (typeof state.adapter.shareFiles !== "function") return;
   try {
     if (!state.lastUris) await saveResult(state);
-    if (state.lastUris) await state.adapter.shareFiles(state.lastUris);
+    if (state.lastUris) {
+      await state.adapter.shareFiles(state.lastUris, {
+        shareTitle: t(state.lang, "shareTitle")
+      });
+    }
   } catch (err) {
-    showError(`No se pudo compartir: ${err?.message || err}`);
+    showError(t(state.lang, "errShare", { error: err?.message || err }));
   }
 }
 
@@ -344,6 +537,7 @@ function resetJob(state) {
   state.file = null;
   state.result = null;
   state.lastUris = null;
+  state.lastSavedLocation = null;
   $("file-input").value = "";
   $("file-info").classList.add("hidden");
   $("results-card").classList.add("hidden");
@@ -357,10 +551,11 @@ function showError(msg) {
   $("error-box").classList.remove("hidden");
 }
 
-/* =============================== Ajustes ================================ */
+/* =============================== Settings ================================ */
 
 function populateSettings(state) {
   const c = state.config;
+  $("cfg-language").value = c.language || "auto";
   $("cfg-endpoint").value = c.endpoint;
   $("cfg-model").value = c.model;
   $("cfg-apikey").value = c.apiKey || "";
@@ -376,6 +571,7 @@ function populateSettings(state) {
 function readSettings(state) {
   const d = state.configStore.defaults;
   const cfg = {
+    language: $("cfg-language").value || "auto",
     endpoint: normalizeEndpoint($("cfg-endpoint").value),
     model: $("cfg-model").value.trim() || d.model,
     apiKey: $("cfg-apikey").value,
@@ -396,10 +592,10 @@ function readSettings(state) {
 async function testFromSettings(state) {
   const pill = $("test-result");
   pill.className = "pill";
-  pill.textContent = "Probando...";
+  pill.textContent = t(state.lang, "testing");
 
   const cfg = readSettings(state);
-  const check = validateEndpoint(cfg.endpoint, state.adapter.platform);
+  const check = validateEndpoint(cfg.endpoint, state.adapter.platform, state.lang);
   if (!check.ok) {
     pill.className = "pill err";
     pill.textContent = check.reason;
@@ -411,17 +607,18 @@ async function testFromSettings(state) {
     model: cfg.model,
     apiKey: cfg.apiKey,
     timeoutMs: 10000,
-    http: state.adapter.http
+    http: state.adapter.http,
+    lang: state.lang
   });
   const res = await client.testConnection();
 
   const box = $("models-box");
   const list = $("models-list");
-  list.innerHTML = "";
+  setChildren(list);
 
   if (!res.ok) {
     pill.className = "pill err";
-    pill.textContent = `Sin conexion: ${res.error}`;
+    pill.textContent = t(state.lang, "statusDisconnected", { error: res.error });
     box.classList.add("hidden");
     return;
   }
@@ -430,8 +627,8 @@ async function testFromSettings(state) {
   const found = res.models.some((m) => m.toLowerCase().includes(needle));
   pill.className = `pill ${found ? "ok" : "warn"}`;
   pill.textContent = found
-    ? `Conectado. ${res.models.length} modelo(s).`
-    : `Conectado, "${cfg.model}" no esta cargado.`;
+    ? t(state.lang, "testConnectedCount", { count: res.models.length })
+    : t(state.lang, "testConnectedMissing", { model: cfg.model });
 
   if (res.models.length) {
     box.classList.remove("hidden");
@@ -451,31 +648,36 @@ async function testFromSettings(state) {
 
 async function saveSettings(state) {
   state.config = await state.configStore.save(readSettings(state));
+  state.lang = resolveLanguage(state.config.language);
   rebuildClient(state);
-  flash($("save-result"), "ok", "Ajustes guardados.");
+  applyTranslations(state);
+  flash($("save-result"), "ok", t(state.lang, "cfgSaved"));
   await checkConnection(state, false);
 }
 
 async function resetSettings(state) {
-  state.config = await state.configStore.reset();
+  const langPref = state.config.language || "auto";
+  state.config = await state.configStore.reset(langPref);
+  state.lang = resolveLanguage(state.config.language);
   rebuildClient(state);
   populateSettings(state);
-  flash($("save-result"), "warn", "Valores restaurados.");
+  applyTranslations(state);
+  flash($("save-result"), "warn", t(state.lang, "cfgReset"));
 }
 
-function toggleKeyVisibility() {
+function toggleKeyVisibility(state) {
   const input = $("cfg-apikey");
   const btn = $("btn-toggle-key");
   const hidden = input.type === "password";
   input.type = hidden ? "text" : "password";
-  btn.textContent = hidden ? "Ocultar" : "Ver";
+  btn.textContent = t(state.lang, hidden ? "btnHide" : "btnShow");
 }
 
-function flash(el, level, text) {
-  el.className = `pill ${level}`;
-  el.textContent = text;
+function flash(node, level, message) {
+  node.className = `pill ${level}`;
+  node.textContent = message;
   setTimeout(() => {
-    el.className = "pill";
-    el.textContent = "";
+    node.className = "pill";
+    node.textContent = "";
   }, 3000);
 }

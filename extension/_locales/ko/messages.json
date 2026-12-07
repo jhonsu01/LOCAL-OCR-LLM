@@ -1,0 +1,8 @@
+{
+  "extDescription": {
+    "message": "로컬 AI(LM Studio)로 이미지와 PDF를 Markdown으로 변환합니다. 검증 가능한 SHA-256 무결성 파일과 타임스탬프를 생성합니다."
+  },
+  "actionTitle": {
+    "message": "Local OCR LLM (사이드 패널 열기)"
+  }
+}

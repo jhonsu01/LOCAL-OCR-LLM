@@ -1,25 +1,33 @@
 /**
- * Configuracion persistida. Recibe un StorageAdapter inyectado por la
- * plataforma, por lo que este modulo es agnostico.
+ * Persisted configuration. Receives a platform-injected StorageAdapter,
+ * keeping this module platform-agnostic.
  *
- * StorageAdapter debe implementar:
+ * StorageAdapter must implement:
  *   async get(key) -> any | null
  *   async set(key, value) -> void
  *   async remove(key) -> void
  */
 
 import { defaultPrompts, defaultTemperatures, MODE_KEYS } from "./modes.js";
+import { LANGUAGE_CODES, resolveLanguage, t } from "./i18n.js";
 
 const STORAGE_KEY = "local_ocr_llm_config_v1";
+const VALID_LANG_PREFS = new Set(["auto", ...LANGUAGE_CODES]);
+
+function cloneObj(obj) {
+  return JSON.parse(JSON.stringify(obj));
+}
 
 /**
  * @param {"chrome"|"tauri"|"capacitor"} platform
+ * @param {string} [langPref="auto"]
  */
-export function buildDefaults(platform) {
+export function buildDefaults(platform, langPref = "auto") {
+  const resolvedLang = resolveLanguage(langPref);
   return {
-    // En Android 127.0.0.1 apunta al PROPIO telefono, no al PC que corre
-    // LM Studio. Por eso el default se deja vacio y la UI obliga a introducir
-    // la IP de la red local.
+    language: VALID_LANG_PREFS.has(langPref) ? langPref : "auto",
+    // On Android 127.0.0.1 points to the phone itself, not the PC running
+    // LM Studio. Keep default empty so the UI guides users to enter the LAN IP.
     endpoint: platform === "capacitor" ? "" : "http://127.0.0.1:1234",
     model: "glm-ocr",
     apiKey: "",
@@ -27,7 +35,7 @@ export function buildDefaults(platform) {
     pdfRenderScale: 2.0,
     maxTokens: 4096,
     requestTimeoutMs: 180000,
-    prompts: defaultPrompts(),
+    prompts: defaultPrompts(resolvedLang),
     temperatures: defaultTemperatures()
   };
 }
@@ -49,7 +57,7 @@ export class ConfigStore {
       return this._merge(raw);
     } catch (err) {
       console.warn("ConfigStore.load -> defaults:", err);
-      return structuredClone(this.defaults);
+      return cloneObj(this.defaults);
     }
   }
 
@@ -59,13 +67,17 @@ export class ConfigStore {
     return merged;
   }
 
-  async reset() {
+  async reset(langPref = "auto") {
     await this.storage.remove(STORAGE_KEY);
-    return structuredClone(this.defaults);
+    return buildDefaults(this.platform, langPref);
   }
 
   _merge(partial) {
-    const base = structuredClone(this.defaults);
+    const langPref =
+      partial && typeof partial.language === "string" && VALID_LANG_PREFS.has(partial.language)
+        ? partial.language
+        : "auto";
+    const base = buildDefaults(this.platform, langPref);
     if (!partial || typeof partial !== "object") return base;
 
     const strFields = ["endpoint", "model", "apiKey"];
@@ -100,7 +112,7 @@ export class ConfigStore {
   }
 }
 
-/** Normaliza una URL de endpoint (agrega http:// si falta, quita trailing slash). */
+/** Normalizes an endpoint URL (adds http:// if missing, trims trailing slashes). */
 export function normalizeEndpoint(input) {
   if (!input) return "";
   let s = String(input).trim();
@@ -109,16 +121,16 @@ export function normalizeEndpoint(input) {
   return s.replace(/\/+$/, "");
 }
 
-/** Valida que el endpoint sea utilizable en la plataforma dada. */
-export function validateEndpoint(endpoint, platform) {
+/** Validates that the endpoint is usable on the given platform. */
+export function validateEndpoint(endpoint, platform, lang = "en") {
   const e = normalizeEndpoint(endpoint);
-  if (!e) return { ok: false, reason: "Endpoint vacio." };
+  if (!e) return { ok: false, reasonKey: "errEndpointEmpty", reason: t(lang, "errEndpointEmpty") };
 
   let url;
   try {
     url = new URL(e);
   } catch {
-    return { ok: false, reason: "URL invalida." };
+    return { ok: false, reasonKey: "errEndpointInvalid", reason: t(lang, "errEndpointInvalid") };
   }
 
   const isLoopback =
@@ -129,9 +141,8 @@ export function validateEndpoint(endpoint, platform) {
   if (platform === "capacitor" && isLoopback) {
     return {
       ok: false,
-      reason:
-        "En Android, 127.0.0.1 apunta al propio telefono. Usa la IP del PC " +
-        "en tu red local, por ejemplo http://192.168.1.50:1234"
+      reasonKey: "errEndpointLoopbackMobile",
+      reason: t(lang, "errEndpointLoopbackMobile")
     };
   }
   return { ok: true, endpoint: e };

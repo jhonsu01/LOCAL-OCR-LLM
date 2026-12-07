@@ -1,11 +1,11 @@
 /**
- * Orquestador del pipeline OCR. Es el corazon compartido por las tres
- * plataformas: recibe un archivo, devuelve el Markdown y el registro de
- * integridad firmado. No toca UI ni almacenamiento.
+ * OCR pipeline orchestrator shared across all three platforms.
+ * Receives a file and returns Markdown + signed integrity record.
  */
 
 import { sha256Hex, buildIntegrityRecord } from "./integrity.js";
 import { rasterizePdf, imageToDataUrl } from "./pdf.js";
+import { t } from "./i18n.js";
 
 export function isPdf(fileName, mimeType) {
   return mimeType === "application/pdf" || /\.pdf$/i.test(fileName || "");
@@ -13,20 +13,18 @@ export function isPdf(fileName, mimeType) {
 
 /**
  * @param {object} params
- * @param {Blob}   params.blob          contenido del archivo
+ * @param {Blob}   params.blob
  * @param {string} params.fileName
  * @param {string} params.mimeType
  * @param {string} params.mode
- * @param {object} params.config        configuracion resuelta
+ * @param {object} params.config
  * @param {import("./lm-client.js").LMStudioClient} params.client
  * @param {string} params.platform      "chrome" | "tauri" | "capacitor"
  * @param {string} params.appVersion
  * @param {string} params.pdfjsUrl
  * @param {string} params.workerUrl
+ * @param {string} [params.lang="en"]
  * @param {(s:{percent:number,message:string})=>void} [params.onProgress]
- * @returns {Promise<{markdown:string, mdName:string, integrityName:string,
- *                    integrityJson:string, originalSha:string, mdSha:string,
- *                    timestamp:string, pageCount:number}>}
  */
 export async function processFile(params) {
   const {
@@ -40,13 +38,14 @@ export async function processFile(params) {
     appVersion,
     pdfjsUrl,
     workerUrl,
+    lang = "en",
     onProgress = () => {}
   } = params;
 
   const prompt = config.prompts[mode];
   const temperature = config.temperatures[mode];
 
-  onProgress({ percent: 2, message: "Calculando SHA-256 del original..." });
+  onProgress({ percent: 2, message: t(lang, "progHashing") });
   const originalBuffer = await blob.arrayBuffer();
   const originalSha = await sha256Hex(originalBuffer);
 
@@ -55,7 +54,7 @@ export async function processFile(params) {
   const pdf = isPdf(fileName, mimeType);
 
   if (pdf) {
-    onProgress({ percent: 8, message: "Rasterizando PDF..." });
+    onProgress({ percent: 8, message: t(lang, "progPdfStart") });
     const result = await rasterizePdf(originalBuffer, {
       pdfjsUrl,
       workerUrl,
@@ -64,23 +63,24 @@ export async function processFile(params) {
       onProgress: ({ page, total }) =>
         onProgress({
           percent: 8 + (page / total) * 22,
-          message: `Rasterizando pagina ${page}/${total}...`
+          message: t(lang, "progPdfPage", { page, total })
         })
     });
     pages = result.pages;
     pageCount = result.pageCount;
   } else {
-    onProgress({ percent: 15, message: "Preparando imagen..." });
+    onProgress({ percent: 15, message: t(lang, "progImagePrep") });
     pages = [await imageToDataUrl(blob, { maxDimension: config.maxImageDimension })];
     pageCount = 1;
   }
 
   const chunks = [];
   for (let i = 0; i < pages.length; i++) {
-    const label = pdf ? `pagina ${i + 1}/${pages.length}` : "imagen";
     onProgress({
       percent: 30 + (i / pages.length) * 65,
-      message: `Procesando ${label} con ${config.model}...`
+      message: pdf
+        ? t(lang, "progPageOcr", { page: i + 1, total: pages.length, model: config.model })
+        : t(lang, "progImageOcr", { model: config.model })
     });
 
     const res = await client.chatWithImage({
@@ -93,20 +93,28 @@ export async function processFile(params) {
     const body = (res.text || "").trim();
     chunks.push(
       pdf && pages.length > 1
-        ? `<!-- Pagina ${i + 1}/${pages.length} -->\n\n${body}\n`
+        ? `<!-- ${t(lang, "mdPageComment", { page: i + 1, total: pages.length })} -->\n\n${body}\n`
         : body
     );
   }
 
-  onProgress({ percent: 96, message: "Generando archivo de integridad..." });
+  onProgress({ percent: 96, message: t(lang, "progIntegrity") });
 
-  const baseName = (fileName || "documento").replace(/\.[^.]+$/, "");
+  const baseName = (fileName || "document").replace(/\.[^.]+$/, "");
   const mdName = `${baseName}.md`;
   const integrityName = `${baseName}.integrity.json`;
   const timestampPreview = new Date().toISOString();
 
   const markdown =
-    buildHeader({ fileName, mode, model: config.model, timestamp: timestampPreview, pageCount, platform }) +
+    buildHeader({
+      fileName,
+      mode,
+      model: config.model,
+      timestamp: timestampPreview,
+      pageCount,
+      platform,
+      lang
+    }) +
     "\n\n" +
     chunks.join("\n\n---\n\n") +
     "\n";
@@ -132,7 +140,7 @@ export async function processFile(params) {
     appVersion
   });
 
-  onProgress({ percent: 100, message: "Listo." });
+  onProgress({ percent: 100, message: t(lang, "progDone") });
 
   return {
     markdown,
@@ -146,15 +154,15 @@ export async function processFile(params) {
   };
 }
 
-function buildHeader({ fileName, mode, model, timestamp, pageCount, platform }) {
+function buildHeader({ fileName, mode, model, timestamp, pageCount, platform, lang }) {
   return [
-    "<!-- Generado por Local OCR LLM -->",
-    `<!-- Archivo original: ${fileName} -->`,
-    `<!-- Modo: ${mode} | Modelo: ${model} | Paginas: ${pageCount} -->`,
-    `<!-- Plataforma: ${platform} | Timestamp: ${timestamp} -->`,
+    `<!-- ${t(lang, "mdHeaderGeneratedBy")} -->`,
+    `<!-- ${t(lang, "mdHeaderOriginalFile")}: ${fileName} -->`,
+    `<!-- ${t(lang, "mdHeaderMode")}: ${mode} | ${t(lang, "mdHeaderModel")}: ${model} | ${t(lang, "mdHeaderPages")}: ${pageCount} -->`,
+    `<!-- ${t(lang, "mdHeaderPlatform")}: ${platform} | ${t(lang, "mdHeaderTimestamp")}: ${timestamp} -->`,
     "",
     `# ${fileName}`,
     "",
-    "> Generado automaticamente. Verifica la firma con el archivo `.integrity.json`."
+    `> ${t(lang, "mdHeaderNotice")}`
   ].join("\n");
 }

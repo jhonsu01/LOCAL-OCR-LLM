@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "Local OCR LLM",
-  "version": "1.1.2",
+  "version": "1.2.0",
   "identifier": "com.jhonsu01.localocrllm",
   "build": {
     "frontendDist": "../dist",
@@ -40,8 +40,8 @@
     "publisher": "jhonsu01",
     "copyright": "Copyright (c) 2026 jhonsu01",
     "category": "Productivity",
-    "shortDescription": "OCR local de imagenes y PDFs a Markdown",
-    "longDescription": "Convierte imagenes y PDFs a Markdown usando un modelo de IA local servido por LM Studio. Genera un archivo de integridad con SHA-256 del original, SHA-256 del Markdown y marca de tiempo, verificable con herramientas externas.",
+    "shortDescription": "Local OCR of images and PDFs to Markdown (9 languages)",
+    "longDescription": "Convert images and PDFs to Markdown using a local AI model served by LM Studio. Includes a verifiable SHA-256 integrity file with timestamp and full UI support in 9 languages.",
     "windows": {
       "wix": {
         "language": [

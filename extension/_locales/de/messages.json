@@ -1,0 +1,8 @@
+{
+  "extDescription": {
+    "message": "Konvertiert Bilder und PDFs mit lokaler KI (LM Studio) in Markdown. Erzeugt prüfbare SHA-256-Integrität + Zeitstempel."
+  },
+  "actionTitle": {
+    "message": "Local OCR LLM (Seitenleiste öffnen)"
+  }
+}
